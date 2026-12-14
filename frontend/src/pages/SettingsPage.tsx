@@ -524,6 +524,10 @@ export function SettingsPage() {
           </Section>
 
           <Section title="업데이트">
+            {import.meta.env.VITE_EDITH_BUNDLE === '1' ? (
+              <a className="text-sm underline" href="https://github.com/woohyun5689/Edith/releases"
+                target="_blank" rel="noopener noreferrer">이디스 Windows 릴리즈 확인</a>
+            ) : <>
             <SettingRow label="자동 업데이트 확인" description="30분마다 새 데스크톱 버전이 있는지 확인합니다.">
               <button type="button" role="switch" aria-label="자동 업데이트 확인" aria-checked={autoUpdateEnabled}
                 onClick={() => handleAutoUpdateToggle(!autoUpdateEnabled)}
@@ -553,6 +557,7 @@ export function SettingsPage() {
                 {updateCheckState === 'idle' && '지금 확인'}
               </button>
             </SettingRow>
+            </>}
           </Section>
 
           <Section title="앱 정보">

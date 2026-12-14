@@ -7,6 +7,7 @@ const CHECK_INTERVAL_MS = 30 * 60 * 1000; // 30 minutes
 const DISABLED_KEY = 'oj-auto-update-disabled';
 
 export function isAutoUpdateDisabled(): boolean {
+  if (import.meta.env.VITE_EDITH_BUNDLE === '1') return true;
   try {
     return localStorage.getItem(DISABLED_KEY) === '1';
   } catch {

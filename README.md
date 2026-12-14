@@ -2,13 +2,44 @@
 
 **한국어로 말하거나 입력하면 내 PC에서 답하는 Windows 데스크톱 AI 비서입니다.** [OpenJarvis](https://github.com/open-jarvis/OpenJarvis)를 기반으로 한국어 대화, 음성 호출, 데스크톱 펫, 일정과 메일 확인 기능을 한 화면에 모았습니다.
 
-[주요 기능](#주요-기능) · [처음 설치하기](#처음-설치하기) · [실행과 첫 대화](#실행과-첫-대화) · [채팅 도구 설정](#채팅-도구-설정) · [소희 음성 설정](#소희-음성-설정) · [문제 해결](#문제-해결)
+**[Windows x64 설치 파일 받기](https://github.com/woohyun5689/Edith/releases/download/v1.0.1/Edith-1.0.1-windows-x64-setup.exe)** · [릴리즈와 무결성 확인](https://github.com/woohyun5689/Edith/releases/tag/v1.0.1) · [음성 포함 시연 보기](https://github.com/woohyun5689/Edith/releases/download/v1.0.1/Edith-voice-demo-ko.mp4)
 
-> **이미 설치했다면** 바탕화면의 이디스 바로가기를 열거나 PowerShell에서 아래 명령을 실행하세요. 이 저장소를 처음 복제했다면 [처음 설치하기](#처음-설치하기)부터 진행하세요.
+[빌드 없이 설치하기](#빌드-없이-설치하기) · [실행 화면](#실행-화면) · [주요 기능](#주요-기능) · [소스에서 빌드하기](#소스에서-빌드하기) · [첫 대화](#실행과-첫-대화) · [문제 해결](#문제-해결)
+
+## 음성 대화 시연
+
+**“이디스, 우주에 가면 소리가 들릴까?”** 이디스가 한국어 질문을 인식하고 로컬 모델로 답한 뒤 소희 목소리로 읽어 줍니다.
+
+[![이디스 음성 대화 무음 미리보기. 클릭하면 음성이 포함된 MP4를 받습니다.](docs/media/edith-voice-preview.gif)](https://github.com/woohyun5689/Edith/releases/download/v1.0.1/Edith-voice-demo-ko.mp4)
+
+**[소리와 함께 보기 · MP4, 20초](https://github.com/woohyun5689/Edith/releases/download/v1.0.1/Edith-voice-demo-ko.mp4)**
+
+미리보기는 무음입니다. 시연용 합성 음성을 마이크 입력으로 사용해 실제 음성 인식, Qwen3.5 4B의 응답과 [소희 음성](#소희-음성-설정) 재생을 녹화했습니다. 자막을 넣고 응답 대기 시간을 줄였습니다.
+
+## 빌드 없이 설치하기
+
+Windows 11 x64용입니다. 설치 파일에 이디스 앱과 Python 백엔드가 포함되어 있어 Git, Python, Node.js, Rust를 따로 설치할 필요가 없습니다.
+
+1. **로컬 대화**를 사용하려면 [Ollama for Windows](https://ollama.com/download/windows)를 설치하세요. [Microsoft Edge WebView2 런타임](https://developer.microsoft.com/microsoft-edge/webview2/)이 없는 PC는 함께 설치하세요.
+2. [Edith 1.0.1 설치 파일](https://github.com/woohyun5689/Edith/releases/download/v1.0.1/Edith-1.0.1-windows-x64-setup.exe)을 받아 실행합니다. 새 폴더를 지정하세요. 앱을 설치하면 약 2.16GB를 사용합니다. 설치 중 임시 공간과 대화 모델용 공간도 필요합니다.
+3. 시작 메뉴나 바탕화면에서 **이디스 (Edith)**를 엽니다. 처음에는 **Local Ollama → Use Ollama and continue**를 선택합니다. 기존 대화 모델을 찾지 못하면 모델을 다운로드합니다.
+4. [첫 대화](#실행과-첫-대화)로 동작을 확인하세요. 소희 음성과 Google 연동은 선택 사항입니다.
+
+설치 파일에는 코드 서명이 없어 Windows에서 게시자를 확인할 수 없다고 표시할 수 있습니다. [릴리즈의 SHA256SUMS.txt](https://github.com/woohyun5689/Edith/releases/download/v1.0.1/SHA256SUMS.txt)와 아래 명령의 결과를 비교할 수 있습니다. 다운로드한 폴더에서 PowerShell을 여세요.
 
 ```powershell
-& 'D:\openJavis\development\OpenJarvis-pet\scripts\windows\start-edith.cmd'
+Get-FileHash -Algorithm SHA256 -LiteralPath .\Edith-1.0.1-windows-x64-setup.exe
 ```
+
+**설치판 설정 파일**은 `%LOCALAPPDATA%\Edith\config\config.toml`입니다. [채팅 도구 설정](#채팅-도구-설정)을 적용할 때 이 파일을 사용하세요. 제거하려면 트레이에서 **이디스 완전히 종료**를 선택한 뒤 Windows **설정 → 앱 → 설치된 앱**에서 제거하세요. 사용자 설정과 모델은 유지됩니다.
+
+## 실행 화면
+
+| 음성 콘솔과 대화 내역 | 마이크와 답변 읽기 설정 |
+| --- | --- |
+| [![이디스 음성 콘솔, 하드웨어 사용량과 대화 내역](docs/media/edith-console.png)](docs/media/edith-console.png) | [![호출어, 마이크, 답변 자동 읽기와 목소리 미리 듣기](docs/media/edith-settings.png)](docs/media/edith-settings.png) |
+
+이미지를 누르면 원본 크기로 볼 수 있습니다. 개인 계정에 연결하지 않은 시연용 환경에서 실행 화면을 캡처했습니다.
 
 ## 주요 기능
 
@@ -24,9 +55,9 @@
 
 로컬 대화에는 유료 API 키가 필요하지 않습니다. 첫 설치와 모델 다운로드에는 인터넷 연결이 필요합니다. 웹 검색, 뉴스, YouTube, 외부 계정 연동은 해당 서비스와 통신합니다.
 
-## 처음 설치하기
+## 소스에서 빌드하기
 
-이 안내는 **Windows 11 x64와 PowerShell**을 기준으로 합니다. 저장소에는 소스 코드와 빌드 설정이 들어 있습니다. 실행 파일은 아래에서 직접 빌드하고 대화 모델은 첫 실행 때 준비합니다.
+설치판을 사용한다면 이 단계를 건너뛰세요. 직접 코드를 변경하거나 빌드하려는 분을 위한 **Windows 11 x64와 PowerShell** 기준 안내입니다. 이미 소스에서 빌드했다면 [실행 명령](#실행과-첫-대화)부터 확인하세요.
 
 ### 1. 개발 도구 준비
 
@@ -120,6 +151,8 @@ Set-Location -LiteralPath $repo
 
 ## 실행과 첫 대화
 
+**설치판**은 시작 메뉴에서 **이디스 (Edith)**를 엽니다. **소스에서 빌드한 경우**에는 아래 명령을 사용하세요.
+
 ```powershell
 & 'D:\openJavis\development\OpenJarvis-pet\scripts\windows\start-edith.cmd'
 ```
@@ -129,15 +162,16 @@ Set-Location -LiteralPath $repo
 3. 대화 화면에 **“회의 준비물 세 가지를 체크리스트로 적어 줘”**라고 입력합니다. 답변이 나타나면 기본 설정이 끝났습니다.
 4. 음성으로 대화하려면 **콘솔 설정 → 음성**에서 입력 마이크를 선택하고 **호출어로 시작**을 켭니다. 마이크 권한을 허용하고 설정 창을 닫은 뒤 “이디스, 지금 몇 시야?”라고 말해 보세요. 첫 음성 인식에는 모델을 받는 시간이 걸릴 수 있습니다.
 
-**손바닥 호출**은 같은 음성 설정에서 켜며 카메라 권한이 필요합니다. **데스크톱 펫 표시**는 **콘솔 설정 → 화면**에서 켤 수 있습니다. 메일과 일정은 **연결 서비스**에서 계정별로 설정하세요. Google 연동에는 별도의 OAuth 클라이언트 설정이 필요합니다. 실행 스크립트는 `D:\openJavis\OpenJarvis\lib\google-desktop-client.json`이 있으면 해당 파일을 사용합니다.
+**손바닥 호출**은 같은 음성 설정에서 켜며 카메라 권한이 필요합니다. **데스크톱 펫 표시**는 **콘솔 설정 → 화면**에서 켤 수 있습니다. 메일과 일정은 **연결 서비스**에서 계정별로 설정하세요. Google 연동에는 별도의 OAuth 클라이언트 설정이 필요합니다. 소스 빌드의 실행 스크립트는 `D:\openJavis\OpenJarvis\lib\google-desktop-client.json`이 있으면 해당 파일을 사용합니다.
 
-다음부터는 `start-edith.cmd`의 바로가기를 만들어 두면 편리합니다. 이 스크립트가 Python, 모델, 사용자 설정 경로를 지정합니다. 창을 닫아도 백그라운드 호출 대기가 계속될 수 있습니다. 앱을 종료하려면 작업 표시줄의 트레이 메뉴에서 **이디스 완전히 종료**를 선택하세요.
+소스에서 빌드한 경우 `start-edith.cmd`의 바로가기를 만들어 두면 편리합니다. 이 스크립트가 Python, 모델, 사용자 설정 경로를 지정합니다. 창을 닫아도 백그라운드 호출 대기가 계속될 수 있습니다. 앱을 종료하려면 작업 표시줄의 트레이 메뉴에서 **이디스 완전히 종료**를 선택하세요.
 
 ## 채팅 도구 설정
 
 새로 설치하면 채팅의 로컬 도구와 웹 검색은 기본적으로 꺼져 있습니다. 계산, 날씨, 웹 검색을 사용하려면 이디스를 완전히 종료하고 아래 파일을 UTF-8로 저장하세요. 파일이 없으면 새로 만듭니다.
 
-`D:\openJavis\outputs\OpenJarvis-pet-preview\runtime\openjarvis\config.toml`
+- 설치판은 `%LOCALAPPDATA%\Edith\config\config.toml`을 사용합니다.
+- 소스 빌드는 `D:\openJavis\outputs\OpenJarvis-pet-preview\runtime\openjarvis\config.toml`을 사용합니다.
 
 아래는 새 설정 파일에 넣을 예시입니다. 기존 설정이 있다면 같은 섹션을 중복해서 만들지 마세요. 특히 `[tools]`의 `enabled`에는 사용 중인 도구를 유지하고 필요한 이름만 쉼표로 구분해 추가하세요.
 
@@ -161,15 +195,15 @@ enabled = "think,calculator,get_weather,web_search"
 <details>
 <summary>설치 명령과 음성 설정 펼치기</summary>
 
-기본 설치를 마친 후 PowerShell에서 실행합니다. [모델 다운로드](https://huggingface.co/docs/huggingface_hub/guides/cli)는 전용 패키지 파일에 기록된 버전을 사용합니다.
+기본 설치를 마친 후 PowerShell에서 실행합니다. 아래 예시는 D 드라이브에 전용 환경을 만들고 [모델 다운로드](https://huggingface.co/docs/huggingface_hub/guides/cli) 버전을 고정합니다. **설치판에서 소희 음성을 추가할 때만** 별도로 [uv](https://docs.astral.sh/uv/getting-started/installation/)가 필요합니다. Python 3.12와 음성 패키지는 uv가 준비합니다.
 
 ```powershell
 $ErrorActionPreference = 'Stop'
 $base = 'D:\openJavis'
-$repo = "$base\development\OpenJarvis-pet"
 $cache = "$base\cache\openjarvis-pet"
 $voice = "$cache\sohee-env"
 $model = "$base\models\speech\Qwen3-TTS-12Hz-1.7B-CustomVoice"
+New-Item -ItemType Directory -Force -Path "$cache\temp", "$model" | Out-Null
 $env:TEMP = "$cache\temp"
 $env:TMP = $env:TEMP
 $env:UV_CACHE_DIR = "$cache\uv"
@@ -178,20 +212,21 @@ $env:HF_HOME = "$base\cache\huggingface"
 $env:HF_HUB_CACHE = "$env:HF_HOME\hub"
 $env:HF_XET_CACHE = "$env:HF_HOME\xet"
 
-Set-Location -LiteralPath $repo
+$requirements = "$cache\requirements-sohee-1.0.1.txt"
+Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/woohyun5689/Edith/v1.0.1/scripts/windows/requirements-sohee.txt' -OutFile $requirements
 if (-not (Test-Path -LiteralPath "$voice\Scripts\python.exe")) {
     uv venv --python 3.12 "$voice"
     if ($LASTEXITCODE -ne 0) { throw '소희 가상환경 생성 실패' }
 }
-uv pip install --python "$voice\Scripts\python.exe" -r .\scripts\windows\requirements-sohee.txt
+uv pip install --python "$voice\Scripts\python.exe" -r "$requirements"
 if ($LASTEXITCODE -ne 0) { throw '소희 패키지 설치 실패' }
 
 $revision = '0c0e3051f131929182e2c023b9537f8b1c68adfe'
-& "$repo\.venv\Scripts\hf.exe" download Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice --revision $revision --local-dir "$model"
+& "$voice\Scripts\hf.exe" download Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice --revision $revision --local-dir "$model"
 if ($LASTEXITCODE -ne 0) { throw '소희 모델 다운로드 실패' }
 ```
 
-`D:\openJavis\outputs\OpenJarvis-pet-preview\runtime\openjarvis\config.toml`을 엽니다. 파일이 없으면 UTF-8로 새로 만드세요. 이미 `[speech]` 항목이 있으면 해당 섹션의 값만 아래와 같이 수정합니다. 같은 섹션을 두 번 작성하면 설정을 읽지 못합니다.
+[설치 방식에 맞는 설정 파일](#채팅-도구-설정)을 엽니다. 파일이 없으면 UTF-8로 새로 만드세요. 이미 `[speech]` 항목이 있으면 해당 섹션의 값만 아래와 같이 수정합니다. 같은 섹션을 두 번 작성하면 설정을 읽지 못합니다.
 
 ```toml
 [speech]
@@ -218,13 +253,15 @@ voice_name = "소희"
 
 | 증상 | 확인할 내용 |
 | --- | --- |
-| 실행 파일을 찾을 수 없음 | 4단계에서 빌드한 파일을 `releases\edith-windows-x64\edith.exe`로 복사했는지 확인하세요. |
+| 실행 파일을 찾을 수 없음 | 설치판은 시작 메뉴의 **이디스 (Edith)**를 사용합니다. 소스 빌드는 4단계에서 빌드한 파일을 `releases\edith-windows-x64\edith.exe`로 복사했는지 확인하세요. |
 | `Prepared Python was not found` | `D:\openJavis\development\OpenJarvis-pet\.venv\Scripts\python.exe`가 있는지 확인하고 3단계의 설치 결과를 점검하세요. |
 | 모델이 보이지 않거나 다른 드라이브에 저장됨 | 모델 위치는 **Ollama 서버가 시작될 때** 결정됩니다. 기존 서버가 있다면 해당 서버의 `OLLAMA_MODELS`를 확인하세요. 이디스 실행 스크립트는 `D:\openJavis\Ollama\models`를 사용합니다. |
 | 음성 인식이 되지 않음 | Windows 마이크 권한과 선택된 입력 장치를 확인하세요. 첫 사용 시 음성 인식 모델을 받을 수 있도록 인터넷 연결을 확인하세요. |
 | 소희 음성이 재생되지 않음 | 전용 Python 환경, 모델 폴더의 `model.safetensors`와 `speech_tokenizer\model.safetensors`, CUDA 및 BF16 지원 여부를 확인하세요. |
 
 ## 저장 위치와 프로젝트 정보
+
+설치판은 기본적으로 `%LOCALAPPDATA%\Programs\Edith`에 설치합니다. 사용자 설정과 화면 데이터는 `%LOCALAPPDATA%\Edith`에 별도로 저장합니다. 아래 표는 **소스 빌드** 기준입니다.
 
 | 항목 | `D:\openJavis` 아래의 위치 |
 | --- | --- |

@@ -7,6 +7,7 @@ use tauri::{Emitter, Manager};
 use tokio::sync::Mutex;
 
 mod desktop_pet;
+mod installed;
 mod discord_panel;
 mod discord_account;
 mod discord_dm;
@@ -1344,7 +1345,7 @@ async fn boot_backend(backend: SharedBackend, status: SharedStatus) {
     // the generic "install it from astral.sh" was the #1 source of
     // confusion on the Discord support thread; users couldn't tell whether
     // to use winget, scoop, pip, or the official installer.
-    if !std::path::Path::new(&uv_bin).exists() && uv_bin == "uv" {
+    if !installed::bundled() && !std::path::Path::new(&uv_bin).exists() && uv_bin == "uv" {
         let mut s = status.lock().await;
         #[cfg(target_os = "windows")]
         let msg = "Could not find 'uv' (Python package manager). \
@@ -1604,7 +1605,9 @@ async fn boot_backend(backend: SharedBackend, status: SharedStatus) {
             return;
         }
         #[cfg(windows)]
-        let command = {
+        let command = if installed::bundled() {
+            tokio::process::Command::new(python)
+        } else {
             let desktop = match std::env::current_exe() {
                 Ok(path) => path,
                 Err(err) => {
@@ -2069,7 +2072,8 @@ async fn local_youtube_latest(webview: tauri::Webview, channel: String) -> Resul
 async fn local_read_json(args: &[&str], google_email: Option<&str>, input: Option<&[u8]>) -> Result<serde_json::Value, String> {
     let root = find_project_root().ok_or("이디스 실행 환경을 찾을 수 없습니다.")?;
     let python = if cfg!(windows) { ".venv/Scripts/python.exe" } else { ".venv/bin/python" };
-    let mut command = tokio::process::Command::new(root.join(python));
+    let executable = if installed::bundled() { root.join("runtime/python.exe") } else { root.join(python) };
+    let mut command = tokio::process::Command::new(executable);
     if let Some(email) = google_email {
         command.env("OPENJARVIS_PREVIEW_ACCOUNT", email);
     }
@@ -2096,12 +2100,15 @@ async fn local_read_json(args: &[&str], google_email: Option<&str>, input: Optio
 
 #[tauri::command]
 async fn run_jarvis_command(args: Vec<String>) -> Result<String, String> {
-    let uv_bin = resolve_bin("uv");
-
-    let mut cmd_args = vec!["run".to_string(), "jarvis".to_string()];
+    let (executable, mut cmd_args) = if installed::bundled() {
+        (std::env::var_os("OPENJARVIS_PREPARED_PYTHON").ok_or("Missing Edith runtime")?,
+         vec!["-m".to_string(), "openjarvis.cli".to_string()])
+    } else {
+        (std::ffi::OsString::from(resolve_bin("uv")), vec!["run".to_string(), "jarvis".to_string()])
+    };
     cmd_args.extend(args.iter().cloned());
 
-    let mut cmd = tokio::process::Command::new(&uv_bin);
+    let mut cmd = tokio::process::Command::new(executable);
     cmd.args(&cmd_args);
     // Run from the project root so `uv run jarvis` resolves the OpenJarvis
     // project regardless of the app's launch cwd. In a packaged install the
@@ -2299,10 +2306,7 @@ const MANAGED_CLOUD_KEY_NAMES: &[&str] = &[
 
 /// Legacy path used by older desktop builds. New saves never write here.
 fn legacy_cloud_keys_path() -> std::path::PathBuf {
-    let home = home_dir();
-    std::path::PathBuf::from(home)
-        .join(".openjarvis")
-        .join("cloud-keys.env")
+    installed::config_dir().join("cloud-keys.env")
 }
 
 fn validate_cloud_key_name(key_name: &str) -> Result<(), String> {
@@ -2706,9 +2710,7 @@ fn legacy_config_is_confirmed() -> bool {
 
 /// Path to the inference-source config (~/.openjarvis/inference.json).
 fn inference_config_path() -> std::path::PathBuf {
-    std::path::PathBuf::from(home_dir())
-        .join(".openjarvis")
-        .join("inference.json")
+    installed::config_dir().join("inference.json")
 }
 
 fn remove_inference_config_at(path: &std::path::Path) -> Result<(), String> {
@@ -3035,9 +3037,7 @@ fn upsert_engine_host(existing: &str, engine: &str, host: &str) -> Result<String
 /// The `<ENGINE>_HOST` env var is unreliable — it is shadowed by the engine's
 /// non-empty default host in the Python layer — so config.toml is the override.
 fn set_engine_host_in_config(engine: &str, host: &str) -> Result<(), String> {
-    let path = std::path::PathBuf::from(home_dir())
-        .join(".openjarvis")
-        .join("config.toml");
+    let path = installed::config_dir().join("config.toml");
     if let Some(parent) = path.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
@@ -3564,6 +3564,9 @@ async fn ensure_voice_media(webview: tauri::Webview) -> Result<(), String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    if installed::bundled() {
+        installed::configure().expect("Edith runtime is incomplete. Run the Windows installer again.");
+    }
     let backend: SharedBackend = Arc::new(Mutex::new(BackendManager::default()));
     let configured_at_launch = match read_configured_inference_config() {
         Some(cfg) if cfg.confirmed => {
