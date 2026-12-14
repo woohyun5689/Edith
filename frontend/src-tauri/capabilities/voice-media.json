@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "voice-media",
+  "description": "Open links and listen for window events in the local media dashboard",
+  "webviews": ["voice-media"],
+  "permissions": ["shell:allow-open", "core:event:allow-listen", "core:event:allow-unlisten"]
+}

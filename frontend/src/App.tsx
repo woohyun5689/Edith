@@ -1,0 +1,244 @@
+import { lazy, useEffect, useState, useCallback, useRef } from 'react';
+import { Routes, Route, useNavigate } from 'react-router';
+import { Layout } from './components/Layout';
+import { VoicePage } from './pages/VoicePage';
+import { CommandPalette } from './components/CommandPalette';
+import { SetupScreen } from './components/SetupScreen';
+import { Toaster } from './components/ui/sonner';
+import { useAppStore } from './lib/store';
+import { fetchModels, fetchServerInfo, fetchSavings, submitSavings, isTauri } from './lib/api';
+import { OptInModal } from './components/OptInModal';
+import { UpdateChecker } from './components/Desktop/UpdateChecker';
+import { VoiceWakeProvider } from './components/Voice/VoiceWakeProvider';
+import { track, hashId } from './lib/analytics';
+import { offerAnalyticsChoice } from './lib/analytics-invitation';
+import { PET_OPEN_CHAT_EVENT } from './lib/desktop-pet';
+
+// Desktop starts in the voice console. Load charts, math rendering and
+// management screens only when the corresponding route is opened.
+const ChatPage = lazy(() => import('./pages/ChatPage').then(m => ({ default: m.ChatPage })));
+const DashboardPage = lazy(() => import('./pages/DashboardPage').then(m => ({ default: m.DashboardPage })));
+const SettingsPage = lazy(() => import('./pages/SettingsPage').then(m => ({ default: m.SettingsPage })));
+const GetStartedPage = lazy(() => import('./pages/GetStartedPage').then(m => ({ default: m.GetStartedPage })));
+const AgentsPage = lazy(() => import('./pages/AgentsPage').then(m => ({ default: m.AgentsPage })));
+const DataSourcesPage = lazy(() => import('./pages/DataSourcesPage').then(m => ({ default: m.DataSourcesPage })));
+const LogsPage = lazy(() => import('./pages/LogsPage').then(m => ({ default: m.LogsPage })));
+
+export default function App() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (!isTauri()) return;
+    let disposed = false;
+    const subscriptions = import('@tauri-apps/api/event').then(({ listen }) =>
+      Promise.allSettled([
+        listen('jarvis-open-discord-settings', () => {
+          if (!disposed) navigate('/voice?settings=discord');
+        }),
+        listen(PET_OPEN_CHAT_EVENT, () => {
+          if (!disposed && window.location.pathname.replace(/\/$/, '') !== '/voice') navigate('/');
+        }),
+      ])).catch(() => []);
+    return () => {
+      disposed = true;
+      void subscriptions.then(listeners => {
+        for (const listener of listeners) {
+          if (listener.status === 'fulfilled') listener.value();
+        }
+      });
+    };
+  }, [navigate]);
+  const [voiceUpdateSlot, setVoiceUpdateSlot] = useState<HTMLDivElement | null>(null);
+  const [setupDone, setSetupDone] = useState(!isTauri());
+  const handleSetupReady = useCallback(() => {
+    setSetupDone(true);
+    // Only fire once per install — guard against setup screen re-appearing
+    // on reinstalls or dev reloads.
+    if (!localStorage.getItem('oj-setup-completed')) {
+      localStorage.setItem('oj-setup-completed', '1');
+      track('setup_completed', { preset: 'default' });
+    }
+  }, []);
+  const prevModelRef = useRef<string>('');
+  const setModels = useAppStore((s) => s.setModels);
+  const setModelsLoading = useAppStore((s) => s.setModelsLoading);
+  const selectedModel = useAppStore((s) => s.selectedModel);
+  const setServerInfo = useAppStore((s) => s.setServerInfo);
+  const setSavings = useAppStore((s) => s.setSavings);
+  const settings = useAppStore((s) => s.settings);
+  const commandPaletteOpen = useAppStore((s) => s.commandPaletteOpen);
+  const setCommandPaletteOpen = useAppStore((s) => s.setCommandPaletteOpen);
+  const optInEnabled = useAppStore((s) => s.optInEnabled);
+  const optInDisplayName = useAppStore((s) => s.optInDisplayName);
+  const optInEmail = useAppStore((s) => s.optInEmail);
+  const optInAnonId = useAppStore((s) => s.optInAnonId);
+  const optInModalSeen = useAppStore((s) => s.optInModalSeen);
+  const optInModalOpen = useAppStore((s) => s.optInModalOpen);
+  const setOptInModalOpen = useAppStore((s) => s.setOptInModalOpen);
+  const markOptInModalSeen = useAppStore((s) => s.markOptInModalSeen);
+  const savings = useAppStore((s) => s.savings);
+
+  // Apply theme class to <html>
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.remove('dark', 'light');
+    if (settings.theme === 'dark') root.classList.add('dark');
+    else if (settings.theme === 'light') root.classList.add('light');
+  }, [settings.theme]);
+
+  // Sync overlay conversations into the main app
+  const importOverlay = useAppStore((s) => s.importOverlayConversation);
+  useEffect(() => {
+    if (!isTauri()) return;
+    importOverlay();
+    const interval = setInterval(importOverlay, 5000);
+    return () => clearInterval(interval);
+  }, [importOverlay]);
+
+  // SetupScreen has just populated the desktop catalog. Retry an empty
+  // result and keep the normal first fetch in a browser.
+  useEffect(() => {
+    if (!setupDone) return;
+    const { models, modelsLoading } = useAppStore.getState();
+    if (isTauri() && !modelsLoading && models.length > 0) return;
+    let cancelled = false;
+    setModelsLoading(true);
+    fetchModels()
+      .then((m) => {
+        if (!cancelled) setModels(m);
+      })
+      // Preserve models already loaded by setup if this refresh fails.
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setModelsLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [setupDone, setModels, setModelsLoading]);
+
+  // Fetch server info
+  useEffect(() => {
+    if (!setupDone) return;
+    fetchServerInfo().then(setServerInfo).catch(() => {});
+  }, [setupDone, setServerInfo]);
+
+  // Poll savings and optionally share to Supabase
+  useEffect(() => {
+    const refresh = () =>
+      fetchSavings()
+        .then((data) => {
+          setSavings(data);
+          if (optInEnabled && optInDisplayName && data) {
+            const claudeEntry = data.per_provider.find(
+              (p) => p.provider === 'claude-fable-5',
+            );
+            const dollarSavings = claudeEntry ? claudeEntry.total_cost : 0;
+            const energySaved = data.per_provider.reduce(
+              (sum, p) => sum + (p.energy_wh || 0),
+              0,
+            );
+            const flopsSaved = data.per_provider.reduce(
+              (sum, p) => sum + (p.flops || 0),
+              0,
+            );
+            submitSavings({
+              anon_id: optInAnonId,
+              display_name: optInDisplayName,
+              email: optInEmail,
+              total_calls: data.total_calls,
+              total_tokens: data.total_tokens,
+              dollar_savings: dollarSavings,
+              energy_wh_saved: energySaved,
+              flops_saved: flopsSaved,
+              token_counting_version: data.token_counting_version ?? 1,
+            });
+          }
+        })
+        .catch(() => {});
+    refresh();
+    const interval = setInterval(refresh, 30000);
+    return () => clearInterval(interval);
+  }, [optInEnabled, optInDisplayName, optInEmail, optInAnonId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Wait for desktop setup before fetching identity or marking the dialog seen.
+  useEffect(() => offerAnalyticsChoice({
+    ready: setupDone,
+    sharingModalSeen: optInModalSeen,
+    open: () => setOptInModalOpen(true),
+    markSharingModalSeen: markOptInModalSeen,
+  }), [setupDone, optInModalSeen, setOptInModalOpen, markOptInModalSeen]);
+
+  // Fire model_changed when the user switches models. First mount is
+  // not a "change" — only emit when both prev and current are real and
+  // differ.
+  useEffect(() => {
+    const prev = prevModelRef.current;
+    const curr = selectedModel || '';
+    prevModelRef.current = curr;
+    if (!prev || !curr || prev === curr) return;
+    void (async () => {
+      const [fromHash, toHash] = await Promise.all([
+        hashId(prev),
+        hashId(curr),
+      ]);
+      track('model_changed', {
+        from_model_hash: fromHash,
+        to_model_hash: toHash,
+      });
+    })();
+  }, [selectedModel]);
+
+  // app_opened — one-shot per app launch, fires after analytics has had
+  // a chance to initialize. platform + version are super-properties
+  // registered in analytics.ts initAnalytics, so no per-call props needed.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      track('app_opened', {});
+    }, 500);
+    return () => clearTimeout(t);
+  }, []);
+
+  const toggleSystemPanel = useAppStore((s) => s.toggleSystemPanel);
+
+  // Global keyboard shortcuts
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault();
+        setCommandPaletteOpen(!commandPaletteOpen);
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key === 'i') {
+        e.preventDefault();
+        toggleSystemPanel();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [commandPaletteOpen, setCommandPaletteOpen, toggleSystemPanel]);
+
+
+  if (!setupDone) {
+    return <SetupScreen onReady={handleSetupReady} />;
+  }
+
+  return (
+    <VoiceWakeProvider>
+      <UpdateChecker container={voiceUpdateSlot} />
+      <Routes>
+        <Route path="voice" element={<VoicePage updateSlot={setVoiceUpdateSlot} />} />
+        <Route element={<Layout />}>
+          <Route index element={<ChatPage />} />
+          <Route path="dashboard" element={<DashboardPage />} />
+          <Route path="settings" element={<SettingsPage />} />
+          <Route path="get-started" element={<GetStartedPage />} />
+          <Route path="data-sources" element={<DataSourcesPage />} />
+          <Route path="agents" element={<AgentsPage />} />
+          <Route path="logs" element={<LogsPage />} />
+        </Route>
+      </Routes>
+      <Toaster position="bottom-right" />
+      {commandPaletteOpen && <CommandPalette />}
+      {optInModalOpen && (
+        <OptInModal onClose={() => setOptInModalOpen(false)} />
+      )}
+    </VoiceWakeProvider>
+  );
+}

@@ -1,0 +1,30 @@
+:is(.jv-console, .desktop-pet, .desktop-pet-caption) {
+  --jv-bg: #080808;
+  --jv-header: #0d0d0d;
+  --jv-panel: #101010;
+  --jv-field: #151515;
+  --jv-raised: #1b1b1b;
+  --jv-subtle: #222;
+  --jv-hover: #292929;
+  --jv-line: #303030;
+  --jv-outline: #565656;
+  --jv-text: #f2f2f2;
+  --jv-muted: #b6b6b6;
+  --jv-faint: #999;
+  --jv-accent: #ededed;
+  --jv-accent-ink: #131313;
+  --jv-glow: #ffffff30;
+  --jv-activity-light: #c7c7c7;
+}
+
+:is(.jv-console[data-mode="listening"], .desktop-pet[data-activity="listening"]) {
+  --jv-activity-light: #fff;
+}
+
+:is(.jv-console[data-mode="processing"], .desktop-pet[data-activity="processing"]) {
+  --jv-activity-light: #a5a5a5;
+}
+
+:is(.jv-console[data-mode="speaking"], .desktop-pet[data-activity="speaking"]) {
+  --jv-activity-light: #e5e5e5;
+}

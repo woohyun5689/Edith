@@ -1,0 +1,30 @@
+.jv-discord {
+  container: discord / inline-size; min-width: 0; min-height: 0;
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--jv-panel);
+}
+.jv-discord-head {
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  min-height: 43px; padding: 3px clamp(8px, 3cqw, 24px); border-bottom: 1px solid var(--jv-line);
+}
+.jv-discord-head h2 {
+  display: flex; align-items: center; gap: .55em; margin: 0; color: var(--jv-text);
+  font-size: clamp(15px, 3cqw, 22px); font-weight: 620; line-height: 1.25; letter-spacing: -.03em;
+}
+.jv-discord-head h2 svg { width: 1.12em; height: 1.12em; color: var(--jv-accent); stroke-width: 1.7; }
+.jv-discord-actions, .jv-discord-actions :is(button,a) { display: flex; align-items: center; gap: .4em; }
+.jv-discord-actions :is(button,a) {
+  justify-content: center; min-height: 30px; padding: .38em .65em;
+  border: 1px solid var(--jv-line); border-radius: 7px; color: var(--jv-text); background: var(--jv-raised);
+  font-size: clamp(12px, 2cqw, 18px); line-height: 1.35; white-space: nowrap;
+}
+.jv-discord-actions .jv-discord-connect { color: var(--jv-accent); border-color: var(--jv-outline); background: var(--jv-subtle); }
+.jv-discord-actions a { text-decoration: none; }
+.jv-discord-actions :is(button:enabled,a):hover { background: var(--jv-hover); border-color: var(--jv-accent); }
+.jv-discord-actions svg { flex: none; width: 1.1em; height: 1.1em; }
+.jv-discord-launch { flex: 1; min-height: 0; justify-content: center; flex-wrap: wrap; }
+.jv-discord-note { margin: 0; padding: 4px clamp(8px, 3cqw, 24px); color: var(--jv-muted); font-size: 12px; overflow-wrap: anywhere; }
+.jv-discord-host { flex: 1; display: grid; place-items: center; min-width: 0; min-height: 0; width: 100%; background: var(--jv-raised); color: var(--jv-muted); font-size: 14px; }
+@container discord (max-width: 250px) {
+  .jv-discord-actions button { padding-inline: .45em; }
+}

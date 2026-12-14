@@ -1,0 +1,22 @@
+.jv-dm-settings section { padding: 14px 0; }
+.jv-dm-settings section + section { border-top: 1px solid var(--jv-line); }
+.jv-dm-settings h3 { margin: 0; font-size: 15px; font-weight: 620; }
+.jv-dm-settings p { margin: 5px 0 9px; color: var(--jv-muted); font-size: 12px; line-height: 1.5; }
+.jv-dm-settings form, .jv-dm-links, .jv-dm-draft > div { display: flex; align-items: end; flex-wrap: wrap; gap: 6px 9px; }
+.jv-dm-settings label { display: grid; gap: 4px; flex: 1 1 105px; min-width: 0; color: var(--jv-muted); font-size: 12px; }
+.jv-dm-settings input { width: 100%; min-width: 0; height: 33px; padding: 5px 8px; color: var(--jv-text); background: var(--jv-bg); border: 1px solid var(--jv-line); border-radius: 6px; }
+.jv-dm-links { margin-top: 8px; }
+.jv-dm-links a { color: var(--jv-accent); text-decoration: underline; text-underline-offset: 3px; font-size: 12px; }
+.jv-dm-settings ul { margin: 9px 0 0; padding: 0; list-style: none; }
+.jv-dm-settings li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 0; }
+.jv-dm-settings li span { overflow-wrap: anywhere; }
+.jv-dm-settings small, .jv-dm-draft small { color: var(--jv-faint); }
+.jv-dm-draft { flex: none; min-width: 0; padding: 9px 12px; margin: 0 var(--jv-gutter) 8px; border: 1px solid var(--jv-outline); border-radius: 8px; background: var(--jv-raised); font-size: 13px; }
+.jv-dm-draft p { margin: 4px 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.jv-dm-draft > div { justify-content: end; align-items: center; }
+.jv-dm-draft :is(small,span) { flex: 1; overflow-wrap: anywhere; }
+.jv-dm-receipt { display: block; margin-top: 3px; user-select: text; }
+.jv-dm-options { display: grid; gap: 4px; list-style: none; margin: 0 0 7px; padding: 0; }
+.jv-dm-options .jv-action { width: 100%; text-align: left; justify-content: flex-start; overflow-wrap: anywhere; }
+.jv-dm-sender { display: flex; gap: 6px; margin: 8px 0; }
+.jv-dm-sender [aria-pressed="true"] { color: var(--jv-accent); border-color: var(--jv-accent); }

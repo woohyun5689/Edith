@@ -1,0 +1,33 @@
+.jv-workspace {
+  display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden;
+  color: var(--jv-text); background: var(--jv-panel);
+}
+.jv-workspace-head, .jv-workspace-head > div, .jv-preview-group h3, .jv-preview-title, .jv-preview-meta {
+  display: flex; align-items: center;
+}
+.jv-workspace-head {
+  justify-content: space-between; flex: none; gap: 6px; min-height: 46px; padding: 6px 9px 6px 14px;
+  border-bottom: 1px solid var(--jv-line);
+}
+.jv-workspace-head h2 { margin: 0; font-size: clamp(14px, 1.65cqw, 19px); font-weight: 620; letter-spacing: -.04em; }
+.jv-workspace-head > div { gap: 2px; }
+.jv-workspace-head .jv-icon { width: 28px; height: 28px; }
+.jv-workspace-head .jv-icon svg { width: 15px; height: 15px; }
+.jv-workspace-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--jv-outline) transparent; }
+.jv-preview-group { padding: 10px 10px 7px; }
+.jv-preview-group + .jv-preview-group { border-top: 1px solid var(--jv-subtle); }
+.jv-preview-group h3 { gap: 7px; margin: 0 4px 4px; font-size: clamp(12px, 1.35cqw, 15px); font-weight: 650; color: var(--jv-muted); }
+.jv-preview-group h3 svg { width: 15px; height: 15px; color: var(--jv-accent); stroke-width: 1.8; }
+.jv-preview-group ul { list-style: none; margin: 0; padding: 0; }
+.jv-preview-group li > a, .jv-preview-static { display: block; min-width: 0; padding: 4px; border-radius: 5px; color: inherit; text-decoration: none; }
+.jv-preview-group li > a:hover, .jv-workspace-head a:hover { background: var(--jv-raised); }
+.jv-preview-title { gap: 5px; font-size: clamp(12px, 1.45cqw, 16px); line-height: 1.45; }
+.jv-preview-title > span, .jv-preview-meta > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jv-preview-unread { flex: none; width: 5px; height: 5px; border-radius: 50%; background: var(--jv-accent); }
+.jv-preview-meta { gap: 7px; color: var(--jv-faint); font-size: clamp(11px, 1.13cqw, 13px); line-height: 1.4; font-variant-numeric: tabular-nums; }
+.jv-preview-meta time { flex: none; }
+.jv-preview-group[data-service="gmail"] .jv-preview-meta time { margin-left: auto; }
+.jv-preview-note, .jv-preview-link, .jv-workspace-connect { margin: 5px 4px; color: var(--jv-muted); font-size: 12px; line-height: 1.55; }
+.jv-preview-link, .jv-workspace-connect a { color: var(--jv-accent); text-underline-offset: 3px; }
+.jv-workspace-connect { padding: 12px 10px; }
+.jv-workspace-connect p { margin: 0 0 10px; }

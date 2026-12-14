@@ -1,0 +1,56 @@
+.jv-services-window {
+  --jv-gutter: clamp(12px, 2.5vw, 26px);
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  container: services / size;
+}
+
+.jv-services-head { min-height: 56px; }
+.jv-services-head h1 { margin: 0; font-size: clamp(17px, 2.3vw, 22px); font-weight: 650; }
+.jv-services-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.jv-services-window .jv-settings-button { min-height: 32px; font-size: 13px; white-space: nowrap; }
+.jv-services-window .jv-settings-button[aria-pressed="true"], .jv-services-primary {
+  color: var(--jv-accent);
+  border-color: var(--jv-outline);
+  background: var(--jv-subtle);
+}
+
+.jv-services-content { min-height: 0; overflow: auto; }
+.jv-services-naver { padding: var(--jv-gutter); }
+.jv-services-toolbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap;
+  color: var(--jv-muted); font-size: 13px;
+}
+.jv-services-account { color: var(--jv-text); font-weight: 600; overflow-wrap: anywhere; }
+.jv-services-status { margin: 10px var(--jv-gutter); padding: 8px 0; font-size: 13px; color: var(--jv-muted); }
+.jv-services-naver .jv-services-status { margin-inline: 0; }
+.jv-services-form {
+  width: min(100%, 420px); margin: clamp(12px, 7vh, 58px) auto 12px; padding: clamp(18px, 3vw, 28px);
+  background: var(--jv-panel); border: 1px solid var(--jv-line); border-radius: 12px;
+}
+.jv-services-form h2 { margin: 0; font-size: 19px; font-weight: 650; }
+.jv-services-form p { margin: 8px 0 18px; color: var(--jv-muted); font-size: 13px; }
+.jv-services-form label { display: grid; gap: 6px; margin-block: 12px; color: var(--jv-text); font-size: 13px; }
+.jv-services-form input {
+  width: 100%; min-height: 40px; padding: 8px 10px; font: inherit; font-size: 15px;
+  color: var(--jv-text); background: var(--jv-raised); border: 1px solid var(--jv-line); border-radius: 7px;
+}
+.jv-services-form .jv-services-actions { margin-top: 18px; }
+.jv-services-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.jv-services-grid .jv-services-section {
+  min-width: 0; padding: 10px 12px; border: 1px solid var(--jv-line); border-radius: 10px; background: var(--jv-panel);
+}
+.jv-services-section header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 6px; }
+.jv-services-section h3 { margin: 0; font-size: 15px; color: var(--jv-text); }
+.jv-services-section li + li { border-top: 1px solid var(--jv-subtle); }
+.jv-services-section .jv-preview-static { padding: 8px 0; }
+.jv-services-section .jv-preview-title { font-size: 14px; }
+.jv-services-section .jv-preview-meta { font-size: 12px; }
+.jv-services-discord { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.jv-services-discord > .jv-discord:only-child { grid-row: 2; }
+.jv-services-discord > .jv-services-toolbar {
+  padding: 7px var(--jv-gutter); border-bottom: 1px solid var(--jv-line); background: var(--jv-panel);
+}
+@container services (max-width: 600px) {
+  .jv-services-grid { grid-template-columns: minmax(0, 1fr); }
+  .jv-services-window .jv-pane-head { gap: 8px; }
+}
