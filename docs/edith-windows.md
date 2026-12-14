@@ -17,6 +17,19 @@
 | 화면 설정 및 대화 | `outputs\OpenJarvis-pet-preview\runtime\webview` |
 | 개발 도구 캐시 | `cache\openjarvis-pet` |
 
+## 한국어 답변 음성
+
+소희는 Qwen3-TTS 1.7B CustomVoice 모델로 이 PC에서 합성한다. 음성 인식과 별개로 [전용 의존성](../scripts/windows/requirements-sohee.txt)을 설치한 Python 3.12 환경을 사용한다. 실행 스크립트는 모델 경로를 `OPENJARVIS_SOHEE_MODEL`에, 전용 인터프리터 경로를 `OPENJARVIS_SOHEE_PYTHON`에 지정한다. 두 경로가 모두 있어야 한다.
+
+로컬 설정 파일의 기존 `[speech]` 섹션에서 다음 항목을 사용한다. 호출 응답과 목소리 미리 듣기 두 문장만 디스크에 보관한다. 합성 후 2분 동안 요청이 없으면 GPU에서 음성 모델을 내리고, 15분이 지나면 음성 프로세스도 종료한다.
+
+```toml
+tts_backend = "qwen3_tts"
+tts_local_only = true
+voice_id = "Sohee"
+voice_name = "소희"
+```
+
 ## 빌드와 확인
 
 기존 잠금 파일에 맞는 Python 가상환경, Node 의존성, Rust 도구 모음과 Windows 빌드 도구가 설치된 환경을 전제로 한다. 아래 PowerShell 명령은 웹 화면과 Windows 실행 파일을 빌드한다. 실행 중인 앱과 배포 폴더는 그대로 둔다.

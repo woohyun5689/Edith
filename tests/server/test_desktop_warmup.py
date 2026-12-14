@@ -6,6 +6,22 @@ from openjarvis.core.config import JarvisConfig
 from openjarvis.server import desktop_warmup
 
 
+def test_only_preload_selected_sohee_outside_game_mode(monkeypatch):
+    from openjarvis.speech import qwen3_tts
+
+    config = JarvisConfig()
+    warm = MagicMock()
+    monkeypatch.setattr(qwen3_tts, "preload_sohee", warm)
+    desktop_warmup.prepare_desktop(config, None)
+    config.speech.tts_backend = "qwen3_tts"
+    monkeypatch.setattr(desktop_warmup.game_mode, "enabled", True)
+    desktop_warmup.prepare_desktop(config, None)
+    warm.assert_not_called()
+    monkeypatch.setattr(desktop_warmup.game_mode, "enabled", False)
+    desktop_warmup.prepare_desktop(config, None)
+    warm.assert_called_once_with()
+
+
 def test_warmup_is_opt_in_and_skips_remote_or_in_use_models(monkeypatch):
     config = JarvisConfig()
     assert not config.server.desktop_warmup

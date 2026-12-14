@@ -17,12 +17,13 @@ logger = logging.getLogger(__name__)
 
 # Priority order: local first, then cloud.
 TTS_BACKEND_ORDER = ("kokoro", "windows_sapi", "openai_tts", "cartesia", "elevenlabs")
-LOCAL_TTS_BACKENDS = frozenset({"windows_sapi", "kokoro"})
+LOCAL_TTS_BACKENDS = frozenset({"windows_sapi", "kokoro", "qwen3_tts"})
 
 # Voice IDs are backend-specific and NOT portable. ``speech.voice_id`` applies
 # only to ``speech.tts_backend``; if synthesis falls back to another backend we
 # use that backend's own default rather than passing an unrecognized ID through.
 BACKEND_DEFAULT_VOICE = {
+    "qwen3_tts": "Sohee",
     "kokoro": "bm_george",  # British male
     "openai_tts": "onyx",  # deepest OpenAI preset
     "cartesia": "",  # no safe static default; let Cartesia choose
@@ -53,6 +54,10 @@ def get_tts_backend(
     from openjarvis.core.registry import TTSRegistry
 
     seen = attempted if attempted is not None else set()
+    # Sohee is an explicit local selection. A missing worker should be visible
+    # and retryable, never silently substitute another speaker or a cloud API.
+    if preferred == "qwen3_tts" and fallback_order == TTS_BACKEND_ORDER:
+        fallback_order = ()
 
     for key in dict.fromkeys((preferred, *fallback_order)):
         if local_only and key not in LOCAL_TTS_BACKENDS:

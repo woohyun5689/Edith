@@ -3,14 +3,15 @@ import { isLocalApiBase } from '../lib/api';
 import { useAudioSettings } from '../lib/audio-settings';
 import { speechChunks, toSpeakableText } from '../lib/message-text';
 import { useAppStore } from '../lib/store';
-import { useTtsStore } from '../lib/tts';
+import { isLocalKoreanVoice, useTtsStore } from '../lib/tts';
 
 export function useKoreanReadout() {
   const enabled = useAppStore(s => s.settings.voiceOutputEnabled && s.settings.voiceAutoplay);
   const healthy = useTtsStore(s => s.available === true);
+  const sohee = useTtsStore(s => s.health?.preferred_backend === 'qwen3_tts');
   const serverVoice = useTtsStore(({ health }) => health?.available && (
     (health.backend === 'elevenlabs' && health.preferred_backend === 'elevenlabs')
-    || (health.backend === 'windows_sapi' && /ko[-_]kr/i.test(health.voice_id ?? ''))
+    || isLocalKoreanVoice(health)
   ));
   const playback = useTtsStore(s => s.state);
   const serverId = useTtsStore(s => s.speakingId);
@@ -73,8 +74,12 @@ export function useKoreanReadout() {
     if (!active.current || (!manual && !(settings.voiceOutputEnabled && settings.voiceAutoplay))) return;
     stop();
     const health = useTtsStore.getState().health;
-    const cloudReadback = publicFallback !== undefined && (health?.backend !== 'windows_sapi'
-      || health.preferred_backend === 'elevenlabs' || !isLocalApiBase());
+    const cloudReadback = publicFallback !== undefined && (!isLocalKoreanVoice(health)
+      || health?.preferred_backend === 'elevenlabs' || !isLocalApiBase());
+    if (health?.preferred_backend === 'qwen3_tts' && !serverVoice) {
+      setBrowserError('소희 목소리를 불러오지 못했어요. 콘솔 설정에서 음성 상태를 확인해 주세요.');
+      return;
+    }
     if (serverVoice && (!cloudReadback || !browserVoice)) {
       void useTtsStore.getState().speak(id, cloudReadback ? publicFallback : answer);
       return;
@@ -114,10 +119,11 @@ export function useKoreanReadout() {
   }, [browserVoice, serverVoice, stop]);
 
   return {
-    enabled, available: serverVoice || !!browserVoice, activeId: serverId ?? browserId,
+    enabled, available: !!serverVoice || (!sohee && !!browserVoice), activeId: serverId ?? browserId,
     speaking: playback === 'speaking' || browserSpeaking,
     loading: playback === 'loading' || (!!browserId && !browserSpeaking),
-    error: browserError || (serverError?.startsWith('ElevenLabs ') ? serverError
+    error: browserError || (sohee && serverError ? '소희 음성을 만들지 못했어요. 잠시 후 다시 들어 주세요.'
+      : serverError?.startsWith('ElevenLabs ') ? serverError
       : serverError ? '음성을 재생하지 못했어요. 답변의 스피커 버튼을 눌러 다시 들어 보세요.' : ''),
     speak, stop, toggle,
   };

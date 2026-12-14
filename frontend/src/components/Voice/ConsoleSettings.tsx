@@ -9,6 +9,7 @@ import { VolumeSlider } from '../VolumeSlider';
 import { isTauri } from '../../lib/api';
 import { PET_ACTIVITY_EVENT, type PetSnapshot } from '../../lib/desktop-pet';
 import { useAppStore } from '../../lib/store';
+import { isLocalKoreanVoice, useTtsStore } from '../../lib/tts';
 import type { useKoreanReadout } from '../../hooks/useKoreanReadout';
 import type { useVoiceDesktop } from '../../hooks/useVoiceDesktop';
 import { ElevenLabsVoiceSetup } from './ElevenLabsVoiceSetup';
@@ -22,6 +23,17 @@ const tabs = [
   { value: 'system', label: '시스템', icon: Cpu },
 ] as const;
 const previewId = 'jarvis-voice-preview';
+
+function LocalVoiceStatus() {
+  const health = useTtsStore(s => s.health);
+  if (health?.preferred_backend !== 'qwen3_tts') return null;
+  return <div>
+    <dt>답변 음성</dt>
+    <dd>{health.backend === 'qwen3_tts' && isLocalKoreanVoice(health)
+      ? '소희 · Qwen3-TTS 1.7B · 로컬' : '소희 · 모델 연결 확인 중'}</dd>
+  </div>;
+}
+
 export type ConsoleTab = (typeof tabs)[number]['value'];
 
 type Props = {
@@ -205,7 +217,7 @@ export function ConsoleSettings({ dialog, open, onClose, onOpenDiscord, tab, set
             {previewing ? <Square /> : <Play />}{previewing ? '재생 중지' : '재생'}
           </button>
         </Setting>
-        <dl className="jv-specs"><ElevenLabsVoiceSetup /></dl>
+        <dl className="jv-specs"><LocalVoiceStatus /><ElevenLabsVoiceSetup /></dl>
       </section>
       <section role="tabpanel" id="console-panel-display" aria-labelledby="console-tab-display" hidden={tab !== 'display'}>
         {isTauri() && open && tab === 'display' && <DesktopPetSetting />}

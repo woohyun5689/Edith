@@ -1267,6 +1267,12 @@ async def tts_health(request: Request):
     backend = local or await _resolve_tts_backend(request)
     selection = {}
     speech = getattr(getattr(request.app.state, "config", None), "speech", None)
+    if getattr(speech, "tts_backend", None) == "qwen3_tts":
+        selection = {
+            "preferred_backend": "qwen3_tts",
+            "preferred_voice_id": "Sohee",
+            "preferred_voice_name": "소희",
+        }
     if getattr(speech, "tts_backend", None) == "elevenlabs":
         import os
 

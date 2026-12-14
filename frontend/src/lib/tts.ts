@@ -5,6 +5,12 @@ import { speechChunks, toSpeakableText } from './message-text';
 
 export type TtsState = 'idle' | 'loading' | 'speaking';
 
+export function isLocalKoreanVoice(health: TtsHealth | null) {
+  if (!health?.available) return false;
+  return (health.backend === 'qwen3_tts' && health.voice_id?.toLowerCase() === 'sohee')
+    || (health.backend === 'windows_sapi' && /ko[-_]kr/i.test(health.voice_id ?? ''));
+}
+
 /**
  * Voice output is a single shared resource: one utterance at a time, for the
  * whole app. The state lives in one store rather than per component, because a
@@ -58,7 +64,7 @@ export function shouldAutoplayFinishedReply(
     && lastMessage.id !== autoSpokenId;
 }
 
-function teardown(): void {
+function releaseAudio(): void {
   if (audio) {
     // Detach first: clearing src re-runs the media load algorithm, which fails
     // on an empty source and dispatches an `error` event. With the handler
@@ -74,6 +80,10 @@ function teardown(): void {
     URL.revokeObjectURL(objectUrl);
     objectUrl = null;
   }
+}
+
+function teardown(): void {
+  releaseAudio();
   if (controller) {
     controller.abort();
     controller = null;
@@ -111,9 +121,10 @@ export const useTtsStore = create<TtsStore>((set, get) => ({
   speak: async (id: string, text: string) => {
     const trimmed = toSpeakableText(text);
     if (!trimmed) return;
-    // The API accepts up to 5,000 characters. Split long answers at a word boundary
-    // where possible, and fetch the next part only while this reply is still active.
-    const parts = speechChunks(trimmed, 1800);
+    // Keep Sohee's time to first audio short and prepare one chunk ahead
+    // during playback. Never prefetch billable remote speech.
+    const sohee = get().health?.backend === 'qwen3_tts';
+    const parts = speechChunks(trimmed, sohee ? 96 : 1800);
 
     // Bump before teardown so a synthesis still in flight is both aborted and
     // fenced off by the token, even if the abort loses the race.
@@ -122,11 +133,14 @@ export const useTtsStore = create<TtsStore>((set, get) => ({
     teardown();
     set({ state: 'loading', speakingId: id, error: null, errorId: null });
 
+    const ac = new AbortController();
+    controller = ac;
+    const request = (i: number) => synthesizeSpeech(parts[i].trim(), { signal: ac.signal });
+    let prepared: Promise<Blob> | undefined;
     async function playPart(index: number) {
-      const ac = new AbortController();
-      controller = ac;
       try {
-        const blob = await synthesizeSpeech(parts[index].trim(), { signal: ac.signal });
+        const blob = await (prepared ?? request(index));
+        prepared = undefined;
         if (mine !== token) return;
         if (get().health?.backend === 'elevenlabs') void get().ensureHealth(true);
         objectUrl = URL.createObjectURL(blob);
@@ -135,11 +149,12 @@ export const useTtsStore = create<TtsStore>((set, get) => ({
         el.volume = useAudioSettings.getState().ttsVolume / 100;
         el.onended = () => {
           if (mine !== token) return;
-          teardown();
           if (index + 1 < parts.length) {
+            releaseAudio();
             set({ state: 'loading' });
             void playPart(index + 1);
           } else {
+            teardown();
             set({ state: 'idle', speakingId: null });
           }
         };
@@ -149,7 +164,14 @@ export const useTtsStore = create<TtsStore>((set, get) => ({
           set({ state: 'idle', speakingId: null, error: 'Playback failed', errorId: id });
         };
         await el.play();
-        if (mine === token && audio === el) set({ state: 'speaking', speakingId: id });
+        if (mine !== token || audio !== el) return;
+        set({ state: 'speaking', speakingId: id });
+        if (sohee && index + 1 < parts.length) {
+          prepared = request(index + 1);
+          // playPart handles errors on consumption. A cancelled reply may
+          // never consume the queued chunk, so also observe its rejection now.
+          void prepared.catch(() => {});
+        }
       } catch (err) {
         if (mine !== token) return;
         if (err instanceof DOMException && err.name === 'AbortError') return;

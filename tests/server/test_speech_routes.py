@@ -381,6 +381,23 @@ def test_tts_health_reports_backend(mock_tts_backend):
     assert data["backend"] == "mock_tts"
 
 
+def test_local_sohee_reports_the_same_voice_as_the_wav(mock_tts_backend):
+    mock_tts_backend.backend_id = "qwen3_tts"
+    mock_tts_backend.synthesize.return_value.voice_id = "Sohee"
+    cfg = SimpleNamespace(speech=SimpleNamespace(
+        tts_backend="qwen3_tts", voice_id="Sohee", voice_speed=1.0, tts_local_only=True,
+    ))
+    client = _tts_app(mock_tts_backend, config=cfg)
+    status = client.get("/v1/speech/tts/health").json()
+    assert status["backend"] == "qwen3_tts"
+    assert status["preferred_voice_name"] == "소희"
+    data = client.post("/v1/speech/synthesize", json={"text": "네, 듣고 있어요."})
+    assert data.headers["x-voice-id"] == status["voice_id"] == "Sohee"
+    assert mock_tts_backend.synthesize.call_args.kwargs["voice_id"] == "Sohee"
+    missing = _tts_app(None, config=cfg).get("/v1/speech/tts/health").json()
+    assert not missing["available"] and missing["preferred_backend"] == "qwen3_tts"
+
+
 def test_tts_health_without_backend():
     client = _tts_app(None)
 

@@ -17,6 +17,14 @@ logger = logging.getLogger(__name__)
 
 def prepare_desktop(config: JarvisConfig, installed_model: str | None) -> None:
     """Warm the selected model once. No prompts, downloads or periodic keep-alives."""
+    if config.speech.tts_backend == "qwen3_tts" and not game_mode.enabled:
+        from openjarvis.speech.qwen3_tts import preload_sohee
+
+        try:
+            preload_sohee()
+        except OSError as exc:
+            logger.warning("Skipping Sohee import warmup: %s", type(exc).__name__)
+
     host = config.engine.ollama.host or os.getenv("OLLAMA_HOST") or "http://127.0.0.1:11434"
     if installed_model and is_local_ollama(host) and not game_mode.enabled:
         try:

@@ -7,7 +7,7 @@ vi.mock('./api', () => ({
 
 import { synthesizeSpeech, fetchTtsHealth } from './api';
 import { useAudioSettings } from './audio-settings';
-import { useTtsStore, __resetTtsForTests, shouldAutoplayFinishedReply } from './tts';
+import { useTtsStore, __resetTtsForTests, isLocalKoreanVoice, shouldAutoplayFinishedReply } from './tts';
 
 const synth = vi.mocked(synthesizeSpeech);
 const health = vi.mocked(fetchTtsHealth);
@@ -83,6 +83,37 @@ function deferred<T>() {
 }
 
 describe('shared voice output', () => {
+  it('recognizes the installed Sohee speaker without treating cloud speech as local', () => {
+    const voice = { available: true, backend: 'qwen3_tts', voice_id: 'Sohee' };
+    expect(isLocalKoreanVoice(voice)).toBe(true);
+    expect(isLocalKoreanVoice({ ...voice, available: false })).toBe(false);
+    expect(isLocalKoreanVoice({ ...voice, backend: 'elevenlabs' })).toBe(false);
+    expect(isLocalKoreanVoice({ ...voice, voice_id: 'Vivian' })).toBe(false);
+    expect(isLocalKoreanVoice({ available: true, backend: 'windows_sapi', voice_id: 'TTS_MS_KO-KR_HEAMI_11.0' })).toBe(true);
+  });
+
+  it('prepares just one Sohee chunk ahead, plays in order and cancels queued audio', async () => {
+    health.mockResolvedValue({ available: true, backend: 'qwen3_tts', voice_id: 'Sohee' });
+    await useTtsStore.getState().ensureHealth();
+    const sentence = '안녕하세요. 오늘은 차분하게 한 문장씩 읽어 드릴게요.';
+    const text = Array(12).fill(sentence).join(' ');
+    synth.mockResolvedValue(new Blob(['sohee']));
+    await useTtsStore.getState().speak('a', text);
+    expect(synth).toHaveBeenCalledTimes(2);
+    expect(synth.mock.calls[0][0].length).toBeLessThanOrEqual(96);
+    expect(FakeAudio.instances).toHaveLength(1);
+    FakeAudio.instances[0].onended?.();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(synth).toHaveBeenCalledTimes(3);
+    expect(FakeAudio.instances).toHaveLength(2);
+    const lateEnd = FakeAudio.instances[1].onended;
+    useTtsStore.getState().stop();
+    expect(synth.mock.calls[2][1]?.signal?.aborted).toBe(true);
+    lateEnd?.();
+    expect(FakeAudio.instances).toHaveLength(2);
+  });
+
   it('plays one utterance and reports which message owns it', async () => {
     synth.mockResolvedValue(new Blob(['wav']));
 
